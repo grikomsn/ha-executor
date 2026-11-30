@@ -1,0 +1,70 @@
+name: Executor
+version: "2.0.0-beta.79"
+slug: executor
+description: >-
+  Executor, the self-hosted platform for agent apps: MCP servers, tools,
+  skills and workflows behind one MCP endpoint, with optional Cloudflare
+  Tunnel and Tailscale Serve/Funnel built in.
+url: https://github.com/grikomsn/ha-executor/tree/main/executor
+# Executor 2 is in beta upstream.
+stage: experimental
+# Signed multi-arch image published by .github/workflows/release.yaml; the
+# Supervisor pulls the tag matching `version`. See RELEASING.md.
+image: ghcr.io/grikomsn/ha-executor
+arch:
+  - aarch64
+  - amd64
+startup: application
+boot: auto
+# The upstream entrypoint execs into executor-host with gosu; Docker's init
+# (tini) reaps the setup gate, cloudflared and Tailscale helper processes.
+init: true
+timeout: 30
+# Executor keeps its database, app source and keys in /app/data, the upstream
+# image's data volume, so this app's private data folder is mounted there
+# instead of at /data. It survives updates and is included in backups. The
+# embedded database must not be copied while it is being written to.
+map:
+  - type: data
+    path: /app/data
+    read_only: false
+backup: cold
+backup_exclude:
+  - "tailscale/logs/*"
+ports:
+  4400/tcp: null
+ports_description:
+  4400/tcp: >-
+    Plain HTTP Executor (through the setup gate). Leave disabled unless
+    another proxy, or a LAN-only setup, needs to reach it through the host.
+# No `watchdog:` URL: the upstream image's Docker HEALTHCHECK (30-second
+# timeout, 3 retries) is what the Supervisor waits for and restarts on, and
+# /health can take longer than the Supervisor's 10-second URL check on a slow
+# disk.
+options:
+  domain: ""
+  usage_analytics: true
+  allow_private_network: false
+  cloudflare_tunnel_token: ""
+  tailscale: false
+  tailscale_hostname: executor
+  tailscale_funnel: false
+  debug: false
+  env_vars: []
+schema:
+  domain: str
+  usage_analytics: bool
+  allow_private_network: bool
+  sso_discovery_url: url?
+  sso_client_id: str?
+  sso_client_secret: password?
+  sso_allowed_domains: str?
+  cloudflare_tunnel_token: password?
+  tailscale: bool
+  tailscale_auth_key: password?
+  tailscale_hostname: match(^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$)
+  tailscale_funnel: bool
+  debug: bool
+  env_vars:
+    - name: match(^[A-Za-z_][A-Za-z0-9_]*$)
+      value: str

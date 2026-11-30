@@ -1,0 +1,14 @@
+# Changelog
+
+## 2.0.0-beta.79
+
+- First release, based on the official Executor self-host image
+  2.0.0-beta.79.
+- A setup gate keeps a new Executor's first-run setup behind a one-time code
+  printed in the Log tab, so nobody else can claim it through a public
+  address. It forwards everything once setup is done.
+- Built-in cloudflared 2026.11.2 (Cloudflare Tunnel, token mode).
+- Built-in Tailscale v1.104.7 (separate node, Serve or Funnel).
+- Options for the address, usage analytics, private network access for apps
+  and OIDC single sign-on.
+- Base images pinned by digest.

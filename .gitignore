@@ -1,0 +1,6 @@
+# Local test data (database, keys, options.json with secrets)
+/data*/
+*.pglite
+*.key
+options.json
+.DS_Store

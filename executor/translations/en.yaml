@@ -1,0 +1,63 @@
+configuration:
+  domain:
+    name: Domain
+    description: >-
+      The address you open Executor at, for example executor.example.com
+      (Cloudflare) or executor.tail1234.ts.net (Tailscale). https:// is added
+      for you. Executor accepts sign-ins only at this address.
+  usage_analytics:
+    name: Usage analytics
+    description: >-
+      Send Executor's anonymous usage events (feature use and failures, never
+      tool data, names or credentials) to the Executor team. Turn off to send
+      nothing.
+  allow_private_network:
+    name: Let apps reach the home network
+    description: >-
+      Allow Executor apps to make requests to private addresses, such as Home
+      Assistant at http://homeassistant:8123. Off means public internet only.
+  sso_discovery_url:
+    name: SSO discovery URL
+    description: >-
+      Optional OIDC single sign-on. The https:// URL of your identity
+      provider's .well-known/openid-configuration document.
+  sso_client_id:
+    name: SSO client ID
+  sso_client_secret:
+    name: SSO client secret
+  sso_allowed_domains:
+    name: SSO allowed email domains
+    description: >-
+      Comma-separated email domains whose verified users may join through SSO
+      without an invitation, for example example.com.
+  cloudflare_tunnel_token:
+    name: Cloudflare Tunnel token
+    description: >-
+      Token of a remote-managed tunnel from the Cloudflare dashboard. Leave
+      empty to disable. Route your public hostname to http://localhost:4400.
+  tailscale:
+    name: Tailscale
+    description: Join your tailnet as a separate node and serve Executor over HTTPS.
+  tailscale_auth_key:
+    name: Tailscale auth key
+    description: >-
+      Optional. Without it, the Log tab shows a login URL on first start.
+      Only needed until the node is logged in.
+  tailscale_hostname:
+    name: Tailscale hostname
+    description: Node name, giving https://<name>.<tailnet>.ts.net.
+  tailscale_funnel:
+    name: Tailscale Funnel
+    description: >-
+      Also expose Executor to the public internet through Tailscale Funnel,
+      for webhooks and OAuth metadata. Off means tailnet devices only (Serve).
+  debug:
+    name: Debug log
+    description: Also show the Tailscale daemon's log in the Log tab.
+  env_vars:
+    name: Extra environment variables
+    description: >-
+      Any other Executor setting, such as EXECUTOR_APP_UI_BASE_URL or
+      EXECUTOR_HOST_STALL_RESTART. Applied last.
+network:
+  4400/tcp: Plain HTTP Executor. Leave disabled unless another proxy needs to reach it through the host.
