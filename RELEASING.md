@@ -58,21 +58,56 @@ which starts the image and checks that:
 To run it yourself: `docker build -t ha-executor:dev executor` and then
 `.github/scripts/smoke_test.sh ha-executor:dev`.
 
-## Dependency updates (Renovate)
+## Executor updates (Sync Executor)
+
+The [Sync Executor workflow](.github/workflows/sync-executor.yaml) runs every
+two hours (or from the Actions tab) and keeps one pull request, `Executor
+<version>`, on the `sync/executor` branch. Its
+[script](.github/scripts/sync_executor.py):
+
+1. Takes the newest Executor release whose multi-arch image (amd64 + arm64)
+   is on GHCR. Executor's 2.0 line is in beta, so betas are followed; a
+   stable release sorts above its own betas and is taken when it appears.
+   Once the app is on a stable release, it takes stable releases only.
+2. Updates the Dockerfile `FROM` (tag and index digest), `version` in
+   `config.yaml`, the version in `README.md` and `DOCS.md`, and adds a
+   CHANGELOG section linking each Executor release it covers.
+3. Turns on auto-merge, so it merges once CI and the smoke test pass and the
+   Release workflow publishes it. It labels the PR **needs-review** and
+   leaves it for you instead when the major version changed, a beta became
+   the stable release of its line, or the upstream image's entrypoint, CMD,
+   environment, user, working directory, ports, volumes or healthcheck
+   changed, or the commands in `apps/hosted/self-host/entrypoint.sh` changed.
+   The PR says which. Check those against `run.sh`, `setup-gate` and the
+   Dockerfile (see below), then merge.
+
+If a newer release comes out while the PR is open, the next run moves the
+same PR forward. Executor ships often, so one PR may carry several betas;
+the Supervisor only cares that the version goes up.
+
+It needs the `EXECUTOR_SYNC_TOKEN` secret: a fine-grained token for this
+repository with Contents and Pull requests set to read and write. A pull
+request or merge made with the workflow's own `GITHUB_TOKEN` would start
+neither CI nor the Release workflow. When the token expires, the workflow
+fails at checkout; create a new one and replace the secret. Auto-merge waits
+for the checks that the `main` ruleset requires (`lint`, `Version and
+changelog` and both `build` jobs).
+
+## Other dependency updates (Renovate)
 
 [Renovate](renovate.json) opens PRs on Monday mornings (UTC):
 
 | PR | What it changes | What you do |
 | --- | --- | --- |
 | **GitHub Actions** | Action versions and commit SHAs | Nothing. It merges itself when CI passes. |
-| **Executor** | Dockerfile tag and digest, and `version` in `config.yaml` | Read the [release notes](https://github.com/UsefulSoftwareCo/executor/releases), add a `## <new version>` CHANGELOG section, then merge. |
 | **Tailscale, cloudflared, jq and BusyBox** | Dockerfile tag and digest, including the Go image that builds `setup-gate` | Bump `version` (CI names it) and add a CHANGELOG section. While Executor is in beta, merge it into the next Executor PR instead. |
 
-Renovate follows Executor betas until the stable release of the same
-version, then stable releases only.
+Renovate no longer updates Executor; the sync workflow above does.
 
-The packaging leans on a few things in Executor that a release could change,
-so look for them in its release notes:
+The packaging leans on a few things in Executor that a release could change.
+The sync PR checks most of them; for a **needs-review** PR, look for them in
+its release notes (and in `apps/hosted/self-host/entrypoint.sh` and the
+`Dockerfile` upstream):
 
 - **`GET /api/auth/self-host/config`** answers `"setup": true` until the
   first account exists. The setup gate opens when it says `false`. The smoke

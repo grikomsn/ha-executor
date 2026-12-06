@@ -57,7 +57,8 @@ number marks packaging-only changes (`2.0.0.1`); while it is in beta,
 packaging changes ship with the next Executor beta. Each release publishes
 Cosign-signed `amd64`/`aarch64` images to `ghcr.io/grikomsn/ha-executor` and
 a [GitHub release](https://github.com/grikomsn/ha-executor/releases).
-Dependencies are kept current by Renovate. See [RELEASING.md](RELEASING.md).
+Executor and its dependencies are kept current automatically. See
+[RELEASING.md](RELEASING.md).
 
 ## License and trademarks
 

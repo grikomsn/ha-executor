@@ -7,18 +7,6 @@
   ],
   "schedule": ["before 6am on monday"],
   "labels": ["dependencies"],
-  "customManagers": [
-    {
-      "customType": "regex",
-      "description": "Keep the app version in lockstep with the Executor image tag",
-      "managerFilePatterns": ["/^executor/config\\.yaml$/"],
-      "matchStrings": ["version: \"(?<currentValue>\\d+\\.\\d+\\.\\d+(?:-beta\\.\\d+)?)(?:\\.\\d+)?\""],
-      "depNameTemplate": "ghcr.io/usefulsoftwareco/executor-selfhost",
-      "datasourceTemplate": "docker",
-      "versioningTemplate": "regex:^(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)(?:-beta\\.(?<prerelease>\\d+))?$",
-      "autoReplaceStringTemplate": "version: \"{{{newValue}}}\""
-    }
-  ],
   "packageRules": [
     {
       "description": "GitHub Actions: one grouped PR, merged automatically once CI passes",
@@ -27,13 +15,9 @@
       "automerge": true
     },
     {
-      "description": "Executor: Dockerfile tag + digest and config.yaml version in one PR. Betas are followed until the stable release of the same version; after that, stable releases only.",
+      "description": "Executor: kept current by the Sync Executor workflow (.github/workflows/sync-executor.yaml), which also writes the CHANGELOG and flags changes the packaging depends on. See RELEASING.md.",
       "matchPackageNames": ["ghcr.io/usefulsoftwareco/executor-selfhost"],
-      "groupName": "Executor",
-      "versioning": "regex:^(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)(?:-beta\\.(?<prerelease>\\d+))?$",
-      "prBodyNotes": [
-        "Before merging: add a `## <new version>` section to `executor/CHANGELOG.md` (the version check fails until you do), and read the Executor release notes for changes to setup, `/api/auth/self-host/config`, the data folder or environment variables. See RELEASING.md."
-      ]
+      "enabled": false
     },
     {
       "description": "Tailscale, cloudflared, jq and BusyBox: one grouped PR; needs a packaging revision",
