@@ -23,7 +23,7 @@ Install app → ⋮ → Repositories**, then install **Executor**.
 
 | App | Description |
 | --- | --- |
-| [Executor](executor/) | Executor 2.0.0-beta.80 self-host with built-in cloudflared and Tailscale. [Docs](executor/DOCS.md) |
+| [Executor](executor/) | Executor 2.0.0-beta.81 self-host with built-in cloudflared and Tailscale. [Docs](executor/DOCS.md) |
 
 ## How it fits together
 
@@ -52,7 +52,7 @@ full first-run setup through the gate, on every build.
 
 ## Releases
 
-Versions follow Executor (`2.0.0-beta.80`). Once Executor is stable, a fourth
+Versions follow Executor (`2.0.0-beta.81`). Once Executor is stable, a fourth
 number marks packaging-only changes (`2.0.0.1`); while it is in beta,
 packaging changes ship with the next Executor beta. Each release publishes
 Cosign-signed `amd64`/`aarch64` images to `ghcr.io/grikomsn/ha-executor` and
