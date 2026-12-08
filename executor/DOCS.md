@@ -208,7 +208,7 @@ two subdomain levels (Advanced Certificate Manager). See
   read its credentials.
 - Executor's own traces are kept for the running container only and start
   empty after an update.
-- The app version is the Executor release it is built on (`2.0.0-beta.81`).
+- The app version is the Executor release it is built on (`2.0.0-beta.82`).
   Updates download a new prebuilt image and can migrate the database, so let
   Home Assistant back the app up before updating. Release notes:
   <https://github.com/grikomsn/ha-executor/releases>.
