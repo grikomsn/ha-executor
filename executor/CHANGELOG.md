@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.0-beta.88
+
+- Based on the official Executor self-host image 2.0.0-beta.88.
+  Release notes: [2.0.0-beta.88](https://github.com/UsefulSoftwareCo/executor/releases/tag/executor@2.0.0-beta.88).
+
 ## 2.0.0-beta.87
 
 - Based on the official Executor self-host image 2.0.0-beta.87.
