@@ -19,7 +19,7 @@ RUN CGO_ENABLED=0 GOOS=linux GOARCH=$TARGETARCH go build -trimpath -ldflags='-s 
 
 # Official Executor self-host image (multi-arch: amd64, arm64), on distroless
 # Debian 12. It starts as root and drops to the `executor` user.
-FROM ghcr.io/usefulsoftwareco/executor-selfhost:2.0.0-beta.88@sha256:76d91c23d913dadf35283fc0db1d0dbf23c911c36eb33be83a920dcc369d1c8f
+FROM ghcr.io/usefulsoftwareco/executor-selfhost:2.0.0-beta.89@sha256:744cfc21cf31e35e7668ffeb2a8d6e84b270132033bd64877e81dd4e5881c233
 
 COPY --from=tailscale /usr/local/bin/tailscale /usr/local/bin/tailscaled /usr/local/bin/
 COPY --from=cloudflared /usr/local/bin/cloudflared /usr/local/bin/
