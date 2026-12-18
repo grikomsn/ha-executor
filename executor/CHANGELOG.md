@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.0-beta.95
+
+- Based on the official Executor self-host image 2.0.0-beta.95.
+  Release notes: [2.0.0-beta.95](https://github.com/UsefulSoftwareCo/executor/releases/tag/executor@2.0.0-beta.95).
+
 ## 2.0.0-beta.94
 
 - Based on the official Executor self-host image 2.0.0-beta.94.
