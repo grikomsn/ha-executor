@@ -146,10 +146,10 @@ def main() -> int:
                         f"The app changed ({', '.join(changed)}) but version is still "
                         f"{version}. Home Assistant only offers an update when the "
                         f"version goes up, and Executor {tag} is a beta, which can't "
-                        "carry a packaging revision. Ship this change together with "
-                        "the next Executor beta: move the Dockerfile's FROM line to it "
-                        "(or add this change to Renovate's Executor PR), set version "
-                        "to that tag and add its CHANGELOG entry.",
+                        "carry a packaging revision. Put this change on the `next` "
+                        "branch instead, described under `## Unreleased` in the "
+                        "CHANGELOG: the Sync Executor workflow ships it with the next "
+                        "Executor beta. See RELEASING.md.",
                     )
                 else:
                     error(

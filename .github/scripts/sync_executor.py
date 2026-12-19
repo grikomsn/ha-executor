@@ -10,7 +10,8 @@ library only. It:
   2. picks the newest one whose image is actually published;
   3. rewrites the Dockerfile `FROM` (tag and index digest), `version` in
      config.yaml, the version in README.md and DOCS.md, and a new CHANGELOG
-     section;
+     section, which takes over the entries under `## Unreleased` (packaging
+     changes the workflow merged from the `next` branch);
   4. decides whether a person has to look first: a major version bump, the
      move between beta and stable, or anything the packaging leans on changed
      upstream (the image's entrypoint, CMD, environment, user, working
@@ -55,6 +56,7 @@ README_TABLE_RE = re.compile(rf"(\| \[Executor\]\(executor/\) \| Executor ){VERS
 README_RELEASES_RE = re.compile(rf"(Versions follow Executor \(`){VERSION}(`\))")
 DOCS_RE = re.compile(rf"(built on \(`){VERSION}(`\))")
 RELEASE_TAG_RE = re.compile(rf"^(?:executor@|v)?(?P<version>{VERSION})$")
+UNRELEASED_RE = re.compile(r"^## Unreleased[ \t]*\n(?P<entries>.*?)(?=^## |\Z)", re.M | re.S)
 VERSION_PARTS_RE = re.compile(r"^(?P<base>\d+\.\d+\.\d+)(?:-beta\.(?P<beta>\d+))?$")
 
 INDEX_TYPES = (
@@ -190,6 +192,22 @@ def entrypoint_commands(version: str, release: dict | None) -> list[str] | None:
     ]
 
 
+def add_section(changelog: str, version: str, section: str) -> str:
+    """The changelog with a section for `version` on top, `## Unreleased` folded in."""
+    if re.search(rf"^## {re.escape(version)}\s*$", changelog, re.M):
+        return changelog
+    unreleased = UNRELEASED_RE.search(changelog)
+    if unreleased:
+        changelog = changelog[: unreleased.start()] + changelog[unreleased.end() :]
+        entries = unreleased.group("entries").strip()
+        if entries:
+            section = f"{section.rstrip()}\n{entries}\n"
+    head, sep, rest = changelog.partition("\n## ")
+    if not sep:
+        return f"{changelog.rstrip()}\n\n{section}"
+    return f"{head.rstrip()}\n\n{section}\n{sep.lstrip()}{rest}"
+
+
 def write_output(**values: str) -> None:
     for name, value in values.items():
         print(f"{name}={value}")
@@ -203,6 +221,7 @@ def write_output(**values: str) -> None:
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--body-file", default="sync-body.md")
+    parser.add_argument("--next", default="", help="commit of `next` merged into the working tree")
     args = parser.parse_args()
 
     dockerfile = DOCKERFILE.read_text()
@@ -303,11 +322,7 @@ def main() -> int:
         f"- Based on the official Executor self-host image {target}.\n"
         f"  Release notes: {links}.\n"
     )
-    changelog = CHANGELOG.read_text()
-    if not re.search(rf"^## {re.escape(target)}\s*$", changelog, re.M):
-        head, sep, rest = changelog.partition("\n## ")
-        changelog = f"{head.rstrip()}\n\n{section}\n{sep.lstrip()}{rest}" if sep else f"{changelog.rstrip()}\n\n{section}"
-        CHANGELOG.write_text(changelog)
+    CHANGELOG.write_text(add_section(CHANGELOG.read_text(), target, section))
 
     body = [
         f"Executor {tag} → **{target}** ({IMAGE}@`{digest}`).",
@@ -315,6 +330,10 @@ def main() -> int:
         "Release notes: " + links,
         "",
     ]
+    if args.next:
+        # The workflow looks for `next@<commit>` in main's history to tell that
+        # the branch has shipped, so keep this form.
+        body += [f"Also carries the packaging changes from next@{args.next} (see the CHANGELOG).", ""]
     if reasons:
         body += ["### Needs a look before merging", ""] + [f"- {r}" for r in reasons]
         body += ["", "See RELEASING.md for what the packaging depends on. Merge by hand once checked."]

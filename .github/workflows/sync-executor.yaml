@@ -3,7 +3,9 @@ name: Sync Executor
 # Every two hours, opens (or moves forward) one pull request that takes the
 # app to the newest Executor release it can safely take, and lets it merge
 # itself once CI passes unless something the packaging depends on changed
-# upstream. Merging it runs the Release workflow. See RELEASING.md.
+# upstream. Merging it runs the Release workflow. Packaging changes waiting on
+# the `next` branch go into the same pull request, because a beta can't carry
+# them on its own. See RELEASING.md.
 #
 # EXECUTOR_SYNC_TOKEN is a fine-grained token for this repository (Contents
 # and Pull requests: read and write). Pull requests and merges made with the
@@ -31,12 +33,35 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           token: ${{ secrets.EXECUTOR_SYNC_TOKEN }}
+          fetch-depth: 0
+
+      # The pull request body names the `next` commit it carries, and squash
+      # merges put that body in main's history. So once main names the tip of
+      # `next`, everything on it has shipped and the branch can go.
+      - name: Add the changes waiting on next
+        id: next
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          sha="$(git rev-parse -q --verify refs/remotes/origin/next || true)"
+          if [ -n "$sha" ] && [ -n "$(git log -1 --format=%h --fixed-strings --grep="next@${sha}")" ]; then
+            echo "next (${sha}) has shipped; deleting it."
+            git push --force-with-lease="next:${sha}" origin :next
+            sha=""
+          fi
+          echo "sha=${sha}" >> "$GITHUB_OUTPUT"
+          [ -n "$sha" ] || exit 0
+          if ! git merge --squash "$sha"; then
+            echo "::error::next does not merge into main. Rebase it on main (RELEASING.md, \"Packaging changes during the beta\")."
+            exit 1
+          fi
 
       - name: Find the newest Executor release
         id: sync
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python3 -I .github/scripts/sync_executor.py --body-file "$RUNNER_TEMP/body.md"
+          NEXT: ${{ steps.next.outputs.sha }}
+        run: python3 -I .github/scripts/sync_executor.py --body-file "$RUNNER_TEMP/body.md" --next "$NEXT"
 
       - name: Open or update the pull request
         if: steps.sync.outputs.version != ''
@@ -44,16 +69,18 @@ jobs:
           GH_TOKEN: ${{ secrets.EXECUTOR_SYNC_TOKEN }}
           VERSION: ${{ steps.sync.outputs.version }}
           REVIEW: ${{ steps.sync.outputs.review }}
+          NEXT: ${{ steps.next.outputs.sha }}
         run: |
           title="Executor ${VERSION}"
           pr="$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number // empty')"
           if [ -n "$pr" ] && [ "$(gh pr view "$pr" --json title --jq .title)" = "$title" ]; then
-            echo "#${pr} already proposes Executor ${VERSION}."
-            exit 0
+            carried="$(gh pr view "$pr" --json body --jq '.body | capture("next@(?<sha>[0-9a-f]{40})").sha // ""')"
+            if [ "$carried" = "$NEXT" ]; then
+              echo "#${pr} already proposes Executor ${VERSION}."
+              exit 0
+            fi
           fi
 
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git switch -C "$BRANCH"
           git commit -am "$title"
           git push --force origin "$BRANCH"

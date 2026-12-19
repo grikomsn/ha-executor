@@ -61,6 +61,11 @@ setup code that is printed only in the app's **Log** tab (see
 Executor's own update notice is turned off: updates come through Home
 Assistant.
 
+Apps in Executor's new format (built with `apps` 2 or later) are on by
+default, as in the upstream image. To turn them off, set
+`EXECUTOR_APPS_PLATFORM` to `false` in `env_vars`: such apps then stay listed
+but stop running, and come back with their data when you turn it on again.
+
 ### Single sign-on
 
 Executor always has email-and-password accounts. To also let people sign in
@@ -217,7 +222,7 @@ two subdomain levels (Advanced Certificate Manager). See
 
 A new Executor starts empty; nothing is copied from Executor Cloud, the
 desktop app or the CLI. Add your apps again (from the catalog, or deploy
-custom ones with `executor apps login --host https://<domain>`), reconnect
+custom ones after `executor login --host https://<domain>`), reconnect
 accounts, and point each MCP client at the new `/mcp` address. See
 [Move from a local Executor](https://executor.sh/docs/run/self-host/storage-and-updates#move-from-a-local-executor).
 

@@ -30,7 +30,7 @@
       ],
       "groupName": "Tailscale, cloudflared, jq and BusyBox",
       "prBodyNotes": [
-        "Before merging: this changes the installed app, so `version` in `executor/config.yaml` must go up (the version check names what to do). While Executor is in beta, combine it with the next Executor beta. See RELEASING.md."
+        "Before merging: this changes the installed app, so `version` in `executor/config.yaml` must go up (the version check names what to do). While Executor is in beta, put it on the `next` branch instead of merging it. See RELEASING.md."
       ]
     },
     {
