@@ -18,12 +18,15 @@ image tag the Supervisor pulls, and whether an update is offered.
 Home Assistant only offers an update when the new version sorts higher. The
 Supervisor compares versions with
 [AwesomeVersion](https://github.com/ludeeus/awesomeversion), which orders a
-beta only by its number: `2.0.0-beta.79.1`, `2.0.0-beta.79-1` and every other
-suffix sort the same as `2.0.0-beta.79` (checked with awesomeversion 25.8.0,
-the version the Supervisor pins). So **while Executor is in beta, a packaging
-change can't be released on its own**: it goes out with the next Executor
-beta, which upstream ships often. Once Executor is stable, the four-part form
-works as in the other apps.
+beta only by its number: `2.0.0-beta.79.1`, `2.0.0-beta.79-1` and other
+suffixes don't sort above `2.0.0-beta.79`, and with those two `2.0.0-beta.80`
+no longer sorts above them, so the next beta wouldn't be offered either
+(checked with awesomeversion 25.8.0, the version the Supervisor pins).
+`2.0.0-beta.79+1` isn't a valid image tag. So **while Executor is in beta, a
+packaging change can't be released on its own**: it goes out with the next
+Executor beta, which upstream ships often (see
+[Packaging changes during the beta](#packaging-changes-during-the-beta)). Once
+Executor is stable, the four-part form works as in the other apps.
 
 Don't use a suffix like `2.0.0-1` for stable versions either: AwesomeVersion
 reads `-1` as a pre-release, so it sorts *below* `2.0.0`.
@@ -93,6 +96,25 @@ fails at checkout; create a new one and replace the secret. Auto-merge waits
 for the checks that the `main` ruleset requires (`lint`, `Version and
 changelog` and both `build` jobs).
 
+### Packaging changes during the beta
+
+Sync PRs open and merge on their own, so a packaging change waits on the
+`next` branch, and the sync puts it into its next PR:
+
+1. Create `next` from `main` (or add to it if it exists), and describe the
+   change under `## Unreleased` at the top of `executor/CHANGELOG.md`. Leave
+   `version` and the Executor tag alone.
+2. Push it and test it: `gh workflow run ci.yaml --ref next`. **Pushing to
+   `next` approves the change**: it ships with the next Executor beta without
+   another review.
+3. The sync merges `next` into its PR, moves the `## Unreleased` entries into
+   the new version's section, and names the commit (`next@<sha>`) in the PR
+   body. An open PR is updated when `next` moves.
+4. Once `main`'s history names the tip of `next`, the sync deletes the branch.
+
+If `next` stops merging cleanly into `main`, the workflow fails until you
+rebase it, so that a beta doesn't quietly ship without it.
+
 ## Other dependency updates (Renovate)
 
 [Renovate](renovate.json) opens PRs on Monday mornings (UTC):
@@ -100,7 +122,7 @@ changelog` and both `build` jobs).
 | PR | What it changes | What you do |
 | --- | --- | --- |
 | **GitHub Actions** | Action versions and commit SHAs | Nothing. It merges itself when CI passes. |
-| **Tailscale, cloudflared, jq and BusyBox** | Dockerfile tag and digest, including the Go image that builds `setup-gate` | Bump `version` (CI names it) and add a CHANGELOG section. While Executor is in beta, merge it into the next Executor PR instead. |
+| **Tailscale, cloudflared, jq and BusyBox** | Dockerfile tag and digest, including the Go image that builds `setup-gate` | Bump `version` (CI names it) and add a CHANGELOG section. While Executor is in beta, put the update on [`next`](#packaging-changes-during-the-beta) instead. |
 
 Renovate no longer updates Executor; the sync workflow above does.
 
