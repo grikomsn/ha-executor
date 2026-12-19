@@ -55,6 +55,7 @@ setup code that is printed only in the app's **Log** tab (see
 | `sso_*` | | OIDC single sign-on. See [Single sign-on](#single-sign-on). |
 | `cloudflare_tunnel_token` | | Turns on the built-in Cloudflare Tunnel. |
 | `tailscale`, `tailscale_auth_key`, `tailscale_hostname`, `tailscale_funnel` | | Turn on the built-in Tailscale node. |
+| `tailscale_tailnet_access` | | Lets Executor apps reach other machines on your tailnet. See [Apps that talk to your tailnet](#apps-that-talk-to-your-tailnet). |
 | `debug` | | Also shows the Tailscale daemon's log. |
 | `env_vars` | | Any other [Executor setting](https://executor.sh/docs/run/self-host/deploy#private-network-fetch-worker-and-mcp-client-limits), applied last. `HOST`, `PORT`, `BETTER_AUTH_URL` and the data folder are set by the app. |
 
@@ -181,6 +182,31 @@ the address, and store a
 [long-lived access token](https://www.home-assistant.io/docs/authentication/#your-account-profile)
 as an account in Executor.
 
+## Apps that talk to your tailnet
+
+By default the Tailscale node only brings Serve and Funnel traffic in:
+Executor apps can't reach other tailnet machines, such as an MCP server at
+`https://db.<tailnet>.ts.net`. To let them:
+
+1. Turn on `tailscale` (see [Option B](#option-b-tailscale-serve-or-funnel)),
+   `tailscale_tailnet_access` and `allow_private_network`. Executor counts
+   tailnet addresses (`100.x`) as private.
+2. Make sure **MagicDNS** is enabled for the tailnet, then restart the app.
+   The log shows `Tailnet access for apps: on`.
+3. Use the machine's full name in the app, e.g. `https://db.<tailnet>.ts.net`.
+
+The node then runs with a real network interface (`tailscale0`) inside this
+app's container instead of in userspace, and MagicDNS answers this app's DNS
+lookups. Names outside the tailnet, including `homeassistant`, are still
+resolved by Home Assistant's DNS, unless the tailnet overrides local DNS in
+its DNS settings. Subnet routes and exit nodes are not used, and nothing
+changes on the host.
+
+Tailnet devices can then also reach this app's port 4400 at the node's
+`100.x` address. That is the same Executor that Serve publishes, over plain
+HTTP inside the encrypted tailnet. Use your tailnet's access controls to
+limit who can reach the node.
+
 ## Using another proxy
 
 To reach Executor through something else, such as the community
@@ -242,6 +268,10 @@ accounts, and point each MCP client at the new `/mcp` address. See
   opens only after Executor reports an owner; check the **Members** page.
 - **`tailscale serve failed`:** enable HTTPS certificates for the tailnet.
   **`tailscale funnel failed`:** add the `funnel` node attribute.
+- **An app can't reach a tailnet machine:** turn on both
+  `tailscale_tailnet_access` and `allow_private_network`, and use the full
+  `<machine>.<tailnet>.ts.net` name. If the log says `MagicDNS did not take
+  over`, enable MagicDNS for the tailnet and restart the app.
 - **`Executor stopped responding`:** an app's code is blocking the server.
   With the watchdog on, Home Assistant restarts the app once the health check
   fails three times. To restart sooner, set `EXECUTOR_HOST_STALL_RESTART` to

@@ -50,7 +50,7 @@ wait_log() {
 
 cleanup
 docker run --rm -i -v "$name:/app/data" --entrypoint sh "$image" -c 'cat > /app/data/options.json' <<EOF
-{"domain":"$host","usage_analytics":false,"allow_private_network":false,"cloudflare_tunnel_token":"","tailscale":false,"tailscale_hostname":"executor","tailscale_funnel":false,"debug":false,"env_vars":[{"name":"EXECUTOR_CATALOG_URL","value":"off"}]}
+{"domain":"$host","usage_analytics":false,"allow_private_network":false,"cloudflare_tunnel_token":"","tailscale":false,"tailscale_hostname":"executor","tailscale_funnel":false,"tailscale_tailnet_access":false,"debug":false,"env_vars":[{"name":"EXECUTOR_CATALOG_URL","value":"off"}]}
 EOF
 docker run -d --init --name "$name" -v "$name:/app/data" -p "127.0.0.1:$port:4400" "$image" >/dev/null
 

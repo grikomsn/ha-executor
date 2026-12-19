@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+- New `tailscale_tailnet_access` option: the Tailscale node gets a real
+  network interface and MagicDNS, so Executor apps can reach other tailnet
+  machines by their `*.ts.net` names (together with `allow_private_network`).
+  The app now asks for `NET_ADMIN` and `/dev/net/tun`, which it only uses
+  when this option is on.
+- Built-in Tailscale v1.106.6 (was v1.104.7).
+- Built-in cloudflared 2026.12.2 (was 2026.11.2).
+- The setup gate is built with Go 1.27.5, and the BusyBox 1.38.0 image is
+  refreshed.
+
 ## 2.0.0-beta.95
 
 - Based on the official Executor self-host image 2.0.0-beta.95.
