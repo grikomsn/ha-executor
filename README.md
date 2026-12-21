@@ -23,7 +23,7 @@ Install app → ⋮ → Repositories**, then install **Executor**.
 
 | App | Description |
 | --- | --- |
-| [Executor](executor/) | Executor 2.0.0-beta.95 self-host with built-in cloudflared and Tailscale. [Docs](executor/DOCS.md) |
+| [Executor](executor/) | Executor 2.0.0-beta.96 self-host with built-in cloudflared and Tailscale. [Docs](executor/DOCS.md) |
 
 ## How it fits together
 
@@ -52,7 +52,7 @@ full first-run setup through the gate, on every build.
 
 ## Releases
 
-Versions follow Executor (`2.0.0-beta.95`). While Executor is in beta, the
+Versions follow Executor (`2.0.0-beta.96`). While Executor is in beta, the
 beta number is multiplied by 100 and the last two digits count packaging-only
 changes: `2.0.0-beta.9501` is Executor 2.0.0-beta.95 with one packaging
 change, and Executor 2.0.0-beta.96 becomes `2.0.0-beta.9600`. Once Executor
