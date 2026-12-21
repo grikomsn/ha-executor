@@ -1,7 +1,12 @@
 # Changelog
 
-## Unreleased
+## 2.0.0-beta.9501
 
+- Still Executor 2.0.0-beta.95. From this release on, the app's beta number
+  is Executor's times 100, with packaging changes in the last two digits, so
+  they can ship without waiting for a new Executor beta (Home Assistant
+  doesn't see `2.0.0-beta.95.1` as newer). Executor 2.0.0-beta.96 will be
+  `2.0.0-beta.9600`.
 - New `tailscale_tailnet_access` option: the Tailscale node gets a real
   network interface and MagicDNS, so Executor apps can reach other tailnet
   machines by their `*.ts.net` names (together with `allow_private_network`).

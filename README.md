@@ -52,9 +52,11 @@ full first-run setup through the gate, on every build.
 
 ## Releases
 
-Versions follow Executor (`2.0.0-beta.95`). Once Executor is stable, a fourth
-number marks packaging-only changes (`2.0.0.1`); while it is in beta,
-packaging changes ship with the next Executor beta. Each release publishes
+Versions follow Executor (`2.0.0-beta.95`). While Executor is in beta, the
+beta number is multiplied by 100 and the last two digits count packaging-only
+changes: `2.0.0-beta.9501` is Executor 2.0.0-beta.95 with one packaging
+change, and Executor 2.0.0-beta.96 becomes `2.0.0-beta.9600`. Once Executor
+is stable, a fourth number marks packaging-only changes (`2.0.0.1`). Each release publishes
 Cosign-signed `amd64`/`aarch64` images to `ghcr.io/grikomsn/ha-executor` and
 a [GitHub release](https://github.com/grikomsn/ha-executor/releases).
 Executor and its dependencies are kept current automatically. See
