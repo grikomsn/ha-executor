@@ -17,7 +17,16 @@ until [ -S "$SOCKET" ] && ts version >/dev/null 2>&1; do
   sleep 1
 done
 
-set -- up --reset --hostname="$TS_HOSTNAME" --accept-dns=false --accept-routes=false
+if [ "${TS_TAILNET:-false}" = "true" ]; then
+  # TUN mode, so that Executor apps can reach tailnet machines. MagicDNS
+  # (100.100.100.100) takes over this app's /etc/resolv.conf to resolve
+  # *.ts.net names and forwards everything else to the original resolvers.
+  # Subnet routes stay off: they could cover Home Assistant's own networks.
+  # The image has no iptables, so Tailscale's netfilter rules stay off too.
+  set -- up --reset --hostname="$TS_HOSTNAME" --accept-dns=true --accept-routes=false --netfilter-mode=off
+else
+  set -- up --reset --hostname="$TS_HOSTNAME" --accept-dns=false --accept-routes=false
+fi
 if [ -s "$AUTHKEY_FILE" ]; then
   set -- "$@" --auth-key="file:$AUTHKEY_FILE"
 fi
@@ -28,6 +37,19 @@ if [ "$state" != "Running" ] && [ ! -s "$AUTHKEY_FILE" ]; then
 fi
 # Blocks until logged in; prints a login URL when interactive login is needed.
 ts "$@" || { log "tailscale up failed"; exit 1; }
+
+if [ "${TS_TAILNET:-false}" = "true" ]; then
+  i=0
+  until grep -q '^nameserver 100\.100\.100\.100' /etc/resolv.conf 2>/dev/null; do
+    i=$((i + 1))
+    if [ "$i" -ge 15 ]; then
+      log "WARNING: MagicDNS did not take over /etc/resolv.conf, so apps can reach tailnet machines by IP only. Is MagicDNS enabled for the tailnet? Turn on 'debug' for tailscaled's log."
+      break
+    fi
+    sleep 1
+  done
+  [ "$i" -lt 15 ] && log "Tailnet access for apps: on (MagicDNS names like <machine>.<tailnet>.ts.net resolve)"
+fi
 
 ts serve reset >/dev/null 2>&1 || true
 if [ "$TS_FUNNEL" = "true" ]; then

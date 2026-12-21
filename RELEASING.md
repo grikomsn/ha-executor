@@ -7,26 +7,37 @@ image tag the Supervisor pulls, and whether an update is offered.
 ## Version scheme
 
 ```text
-<Executor tag>[.<revision>]
-2.0.0-beta.79   Executor 2.0.0-beta.79
-2.0.0-beta.80   next Executor beta, which also carries any packaging changes
-2.0.0           Executor 2.0.0
-2.0.0.1         same Executor, first packaging change (scripts, setup gate, Tailscale, cloudflared, jq, BusyBox, options)
-2.0.1           next Executor release (revision resets)
+Executor beta x.y.z-beta.N  ->  x.y.z-beta.<N * 100 + revision>
+2.0.0-beta.95     Executor 2.0.0-beta.95 (released before this scheme)
+2.0.0-beta.9501   same Executor, first packaging change
+2.0.0-beta.9502   same Executor, second packaging change
+2.0.0-beta.9600   Executor 2.0.0-beta.96 (revision resets)
+
+Executor release x.y.z  ->  x.y.z[.<revision>]
+2.0.0             Executor 2.0.0
+2.0.0.1           same Executor, first packaging change
+2.0.1             next Executor release (revision resets)
 ```
 
-Home Assistant only offers an update when the new version sorts higher. The
-Supervisor compares versions with
+A packaging change is anything that ends up in the installed app: scripts,
+the setup gate, Tailscale, cloudflared, jq, BusyBox, or the options.
+
+Home Assistant only shows an update when the new version sorts higher. Its
+update entities compare versions with
 [AwesomeVersion](https://github.com/ludeeus/awesomeversion), which orders a
-beta only by its number: `2.0.0-beta.79.1`, `2.0.0-beta.79-1` and other
-suffixes don't sort above `2.0.0-beta.79`, and with those two `2.0.0-beta.80`
-no longer sorts above them, so the next beta wouldn't be offered either
-(checked with awesomeversion 25.8.0, the version the Supervisor pins).
-`2.0.0-beta.79+1` isn't a valid image tag. So **while Executor is in beta, a
-packaging change can't be released on its own**: it goes out with the next
-Executor beta, which upstream ships often (see
-[Packaging changes during the beta](#packaging-changes-during-the-beta)). Once
-Executor is stable, the four-part form works as in the other apps.
+beta only by its number: `2.0.0-beta.95.1`, `2.0.0-beta.95-1`, `.post1`,
+`a` and `.dev1` suffixes don't sort above `2.0.0-beta.95`, and once an install
+is on one of them, no later beta or release candidate sorts above it either,
+only `2.0.0` (checked with awesomeversion 25.8.0, the version the Supervisor
+pins). `2.0.0-beta.95+1` isn't a valid image tag, and `2.0.0.1` sorts above
+every 2.0.0 beta and even 2.0.0 itself, so later betas would sort below it. So the beta number carries the
+revision: `2.0.0-beta.95` < `2.0.0-beta.9501` < `2.0.0-beta.9600` <
+`2.0.0-rc.1` < `2.0.0` < `2.0.0.1` all sort correctly. Each beta has room
+for 99 packaging revisions. The version check in CI enforces the scheme and
+names the next version when one is needed.
+
+The `version` users see and the image tag are therefore not Executor's own
+beta number; the CHANGELOG and each release name the Executor version.
 
 Don't use a suffix like `2.0.0-1` for stable versions either: AwesomeVersion
 reads `-1` as a pre-release, so it sorts *below* `2.0.0`.
@@ -36,13 +47,13 @@ reads `-1` as a pre-release, so it sorts *below* `2.0.0`.
 `Version and changelog` in [CI](.github/workflows/ci.yaml) runs
 [`check_version.py`](.github/scripts/check_version.py) on every pull request:
 
-- `version` is the Executor tag from the Dockerfile; for a stable tag,
-  optionally plus `.<revision>`.
+- `version` follows the Executor tag from the Dockerfile: for a stable tag,
+  the tag, optionally plus `.<revision>`; for a beta, the beta number times
+  100 plus the revision (or, from before that scheme, the tag itself).
 - `executor/CHANGELOG.md` has a `## <version>` section.
 - If the Dockerfile instructions, `rootfs/`, `setup-gate/`, or the options in
   `config.yaml` changed, `version` must be higher than on `main`. The error
-  message names the version to use, or, on a beta, says to move to the next
-  Executor beta. Edits to comments, docs, translations and the `image` key
+  message names the version to use. Edits to comments, docs, translations and the `image` key
   don't need a bump.
 
 `lint` runs ShellCheck, yamllint, and `gofmt`, `go vet` and the tests of
@@ -73,7 +84,7 @@ two hours (or from the Actions tab) and keeps one pull request, `Executor
    stable release sorts above its own betas and is taken when it appears.
    Once the app is on a stable release, it takes stable releases only.
 2. Updates the Dockerfile `FROM` (tag and index digest), `version` in
-   `config.yaml`, the version in `README.md` and `DOCS.md`, and adds a
+   `config.yaml` (for a beta, its number times 100), the version in `README.md` and `DOCS.md`, and adds a
    CHANGELOG section linking each Executor release it covers.
 3. Turns on auto-merge, so it merges once CI and the smoke test pass and the
    Release workflow publishes it. It labels the PR **needs-review** and
@@ -98,8 +109,13 @@ changelog` and both `build` jobs).
 
 ### Packaging changes during the beta
 
-Sync PRs open and merge on their own, so a packaging change waits on the
-`next` branch, and the sync puts it into its next PR:
+To release a packaging change right away, open a pull request that bumps
+`version` to the next revision (`2.0.0-beta.9501` after `2.0.0-beta.9500`;
+the version check names it) and adds a CHANGELOG section for it. Merging it
+publishes the release.
+
+To ship it with the next Executor beta instead, without a release of its
+own, put it on the `next` branch, and the sync puts it into its next PR:
 
 1. Create `next` from `main` (or add to it if it exists), and describe the
    change under `## Unreleased` at the top of `executor/CHANGELOG.md`. Leave
@@ -122,7 +138,7 @@ rebase it, so that a beta doesn't quietly ship without it.
 | PR | What it changes | What you do |
 | --- | --- | --- |
 | **GitHub Actions** | Action versions and commit SHAs | Nothing. It merges itself when CI passes. |
-| **Tailscale, cloudflared, jq and BusyBox** | Dockerfile tag and digest, including the Go image that builds `setup-gate` | Bump `version` (CI names it) and add a CHANGELOG section. While Executor is in beta, put the update on [`next`](#packaging-changes-during-the-beta) instead. |
+| **Tailscale, cloudflared, jq and BusyBox** | Dockerfile tag and digest, including the Go image that builds `setup-gate` | Bump `version` (CI names it) and add a CHANGELOG section. While Executor is in beta, that is the next revision, or put the update on [`next`](#packaging-changes-during-the-beta) to ship with the next beta. |
 
 Renovate no longer updates Executor; the sync workflow above does.
 

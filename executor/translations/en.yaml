@@ -51,6 +51,13 @@ configuration:
     description: >-
       Also expose Executor to the public internet through Tailscale Funnel,
       for webhooks and OAuth metadata. Off means tailnet devices only (Serve).
+  tailscale_tailnet_access:
+    name: Let apps reach the tailnet
+    description: >-
+      Give the Tailscale node a real network interface and MagicDNS, so
+      Executor apps can call other tailnet machines, such as
+      https://db.tail1234.ts.net. Also turn on "Let apps reach the home
+      network".
   debug:
     name: Debug log
     description: Also show the Tailscale daemon's log in the Log tab.

@@ -1,5 +1,5 @@
 name: Executor
-version: "2.0.0-beta.95"
+version: "2.0.0-beta.9501"
 slug: executor
 description: >-
   Executor, the self-hosted platform for agent apps: MCP servers, tools,
@@ -20,6 +20,14 @@ boot: auto
 # (tini) reaps the setup gate, cloudflared and Tailscale helper processes.
 init: true
 timeout: 30
+# Only used with `tailscale_tailnet_access`: the Tailscale node then gets a
+# real network interface (TUN) in this app's own network namespace, so
+# Executor apps can reach tailnet machines. Executor (Node.js) can't use
+# Tailscale's userspace SOCKS proxy. Nothing changes on the host.
+privileged:
+  - NET_ADMIN
+devices:
+  - /dev/net/tun
 # Executor keeps its database, app source and keys in /app/data, the upstream
 # image's data volume, so this app's private data folder is mounted there
 # instead of at /data. It survives updates and is included in backups. The
@@ -49,6 +57,7 @@ options:
   tailscale: false
   tailscale_hostname: executor
   tailscale_funnel: false
+  tailscale_tailnet_access: false
   debug: false
   env_vars: []
 schema:
@@ -64,6 +73,7 @@ schema:
   tailscale_auth_key: password?
   tailscale_hostname: match(^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$)
   tailscale_funnel: bool
+  tailscale_tailnet_access: bool
   debug: bool
   env_vars:
     - name: match(^[A-Za-z_][A-Za-z0-9_]*$)

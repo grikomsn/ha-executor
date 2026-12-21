@@ -1,5 +1,22 @@
 # Changelog
 
+## 2.0.0-beta.9501
+
+- Still Executor 2.0.0-beta.95. From this release on, the app's beta number
+  is Executor's times 100, with packaging changes in the last two digits, so
+  they can ship without waiting for a new Executor beta (Home Assistant
+  doesn't see `2.0.0-beta.95.1` as newer). Executor 2.0.0-beta.96 will be
+  `2.0.0-beta.9600`.
+- New `tailscale_tailnet_access` option: the Tailscale node gets a real
+  network interface and MagicDNS, so Executor apps can reach other tailnet
+  machines by their `*.ts.net` names (together with `allow_private_network`).
+  The app now asks for `NET_ADMIN` and `/dev/net/tun`, which it only uses
+  when this option is on.
+- Built-in Tailscale v1.106.6 (was v1.104.7).
+- Built-in cloudflared 2026.12.2 (was 2026.11.2).
+- The setup gate is built with Go 1.27.5, and the BusyBox 1.38.0 image is
+  refreshed.
+
 ## 2.0.0-beta.95
 
 - Based on the official Executor self-host image 2.0.0-beta.95.

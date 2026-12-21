@@ -9,17 +9,20 @@ library only. It:
      ships, and a stable release sorts above its own betas;
   2. picks the newest one whose image is actually published;
   3. rewrites the Dockerfile `FROM` (tag and index digest), `version` in
-     config.yaml, the version in README.md and DOCS.md, and a new CHANGELOG
-     section, which takes over the entries under `## Unreleased` (packaging
-     changes the workflow merged from the `next` branch);
+     config.yaml (for a beta, its number times 100: Executor 2.0.0-beta.96
+     is app version 2.0.0-beta.9600, leaving room for packaging revisions),
+     the version in README.md and DOCS.md, and a new CHANGELOG section,
+     which takes over the entries under `## Unreleased` (packaging changes
+     the workflow merged from the `next` branch);
   4. decides whether a person has to look first: a major version bump, the
      move between beta and stable, or anything the packaging leans on changed
      upstream (the image's entrypoint, CMD, environment, user, working
      directory, ports, volumes or healthcheck, or the commands in
      apps/hosted/self-host/entrypoint.sh).
 
-Outputs (to $GITHUB_OUTPUT when set): `version` (empty when already
-current), `review` (true/false). The pull request body goes to --body-file.
+Outputs (to $GITHUB_OUTPUT when set): `version`, the Executor release (empty
+when already current), `app_version`, and `review` (true/false). The pull
+request body goes to --body-file.
 """
 
 from __future__ import annotations
@@ -89,6 +92,18 @@ def key(version: str) -> tuple[int, ...]:
     base = tuple(int(p) for p in match.group("base").split("."))
     beta = match.group("beta")
     return (*base, 1, 0) if beta is None else (*base, 0, int(beta))
+
+
+def app_version(version: str) -> str:
+    """The app version for an Executor release, with room for packaging revisions.
+
+    The Supervisor ignores anything after a beta number when it compares
+    versions, so a beta's number is multiplied by 100 and the last two digits
+    count packaging revisions (see check_version.py and RELEASING.md).
+    """
+    match = VERSION_PARTS_RE.match(version)
+    beta = match.group("beta")
+    return version if beta is None else f"{match.group('base')}-beta.{int(beta) * 100}"
 
 
 def http(url: str, headers: dict[str, str] | None = None) -> bytes:
@@ -243,7 +258,7 @@ def main() -> int:
     )
     if not newer:
         print(f"Executor {tag} is the newest release.")
-        write_output(version="", review="false")
+        write_output(version="", app_version="", review="false")
         return 0
 
     registry = Registry()
@@ -257,7 +272,7 @@ def main() -> int:
         break
     if target is None:
         print(f"No release newer than {tag} has an image yet.")
-        write_output(version="", review="false")
+        write_output(version="", app_version="", review="false")
         return 0
 
     # Does a person have to look before it ships?
@@ -302,10 +317,11 @@ def main() -> int:
         )
 
     # Rewrite the files.
+    version = app_version(target)
     DOCKERFILE.write_text(
         FROM_RE.sub(f"FROM {IMAGE}:{target}@{digest}", dockerfile, count=1)
     )
-    CONFIG.write_text(VERSION_RE.sub(f'version: "{target}"', CONFIG.read_text(), count=1))
+    CONFIG.write_text(VERSION_RE.sub(f'version: "{version}"', CONFIG.read_text(), count=1))
     readme = README.read_text()
     readme = README_TABLE_RE.sub(rf"\g<1>{target}\g<2>", readme, count=1)
     readme = README_RELEASES_RE.sub(rf"\g<1>{target}\g<2>", readme, count=1)
@@ -318,14 +334,14 @@ def main() -> int:
         for v in shipped
     )
     section = (
-        f"## {target}\n\n"
+        f"## {version}\n\n"
         f"- Based on the official Executor self-host image {target}.\n"
         f"  Release notes: {links}.\n"
     )
-    CHANGELOG.write_text(add_section(CHANGELOG.read_text(), target, section))
+    CHANGELOG.write_text(add_section(CHANGELOG.read_text(), version, section))
 
     body = [
-        f"Executor {tag} → **{target}** ({IMAGE}@`{digest}`).",
+        f"Executor {tag} → **{target}** ({IMAGE}@`{digest}`), app version `{version}`.",
         "",
         "Release notes: " + links,
         "",
@@ -349,7 +365,7 @@ def main() -> int:
         body += ["", f"_Opened by the [Sync Executor]({repo}/actions/runs/{run}) workflow._"]
     Path(args.body_file).write_text("\n".join(body) + "\n")
 
-    write_output(version=target, review="true" if reasons else "false")
+    write_output(version=target, app_version=version, review="true" if reasons else "false")
     return 0
 
 

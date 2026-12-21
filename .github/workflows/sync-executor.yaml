@@ -4,8 +4,7 @@ name: Sync Executor
 # app to the newest Executor release it can safely take, and lets it merge
 # itself once CI passes unless something the packaging depends on changed
 # upstream. Merging it runs the Release workflow. Packaging changes waiting on
-# the `next` branch go into the same pull request, because a beta can't carry
-# them on its own. See RELEASING.md.
+# the `next` branch go into the same pull request. See RELEASING.md.
 #
 # EXECUTOR_SYNC_TOKEN is a fine-grained token for this repository (Contents
 # and Pull requests: read and write). Pull requests and merges made with the

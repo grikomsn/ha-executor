@@ -166,18 +166,33 @@ if [ "$(opt tailscale)" = "true" ]; then
   fi
   ts_hostname="$(opt tailscale_hostname)"
   ts_funnel="$(opt tailscale_funnel)"
+  # Userspace networking only carries Serve/Funnel into Executor. With
+  # tailnet access the node gets a TUN interface (tailscale0) and MagicDNS,
+  # so Executor apps can also reach tailnet machines by their *.ts.net names.
+  if [ "$(opt tailscale_tailnet_access)" = "true" ]; then
+    ts_tailnet=true
+    [ -c /dev/net/tun ] || die "/dev/net/tun is missing; 'tailscale_tailnet_access' needs it."
+    ts_tun=tailscale0
+  else
+    ts_tailnet=false
+    ts_tun=userspace-networking
+  fi
   # tailscaled is chatty; its own log only goes to the Log tab when debugging.
   if [ "$(opt debug)" = "true" ]; then ts_log=/proc/self/fd/1; else ts_log=/dev/null; fi
-  # shellcheck disable=SC2016 # $1 and $2 are expanded by the inner sh
-  forever tailscaled sh -c 'exec /usr/local/bin/tailscaled --tun=userspace-networking --statedir="$2" --socket=/tmp/ha/tailscaled.sock >"$1" 2>&1' tailscaled "$ts_log" "$DATA/tailscale"
+  # shellcheck disable=SC2016 # $1..$3 are expanded by the inner sh
+  forever tailscaled sh -c 'exec /usr/local/bin/tailscaled --tun="$3" --statedir="$2" --socket=/tmp/ha/tailscaled.sock >"$1" 2>&1' tailscaled "$ts_log" "$DATA/tailscale" "$ts_tun"
   (
-    until TS_HOSTNAME="${ts_hostname:-executor}" TS_FUNNEL="${ts_funnel:-false}" TS_PORT="$GATE_PORT" PUBLIC_HOST="$host" /ha/tailscale-up.sh; do
+    until TS_HOSTNAME="${ts_hostname:-executor}" TS_FUNNEL="${ts_funnel:-false}" TS_TAILNET="$ts_tailnet" TS_PORT="$GATE_PORT" PUBLIC_HOST="$host" /ha/tailscale-up.sh; do
       log "Tailscale setup failed; retrying in 30s"
       sleep 30
     done
   ) &
-  log "Tailscale: enabled as '${ts_hostname:-executor}' (funnel: ${ts_funnel:-false})"
+  log "Tailscale: enabled as '${ts_hostname:-executor}' (funnel: ${ts_funnel:-false}, tailnet access for apps: $ts_tailnet)"
+  if [ "$ts_tailnet" = "true" ] && [ "$(opt allow_private_network)" != "true" ]; then
+    log "WARNING: 'tailscale_tailnet_access' is on but 'allow_private_network' is off, so Executor still blocks apps from tailnet (100.x) addresses."
+  fi
 else
+  [ "$(opt tailscale_tailnet_access)" = "true" ] && log "'tailscale_tailnet_access' does nothing while 'tailscale' is off."
   log "Tailscale: disabled"
 fi
 
