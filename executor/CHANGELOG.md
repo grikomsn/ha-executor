@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.0-beta.12000
+
+- Based on the official Executor self-host image 2.0.0-beta.120.
+  Release notes: [2.0.0-beta.120](https://github.com/UsefulSoftwareCo/executor/releases/tag/executor@2.0.0-beta.120).
+
 ## 2.0.0-beta.11900
 
 - Based on the official Executor self-host image 2.0.0-beta.119.
