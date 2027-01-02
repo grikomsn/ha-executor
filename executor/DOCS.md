@@ -239,7 +239,7 @@ two subdomain levels (Advanced Certificate Manager). See
   read its credentials.
 - Executor's own traces are kept for the running container only and start
   empty after an update.
-- The app version follows the Executor release it is built on (`2.0.0-beta.121`).
+- The app version follows the Executor release it is built on (`2.0.0-beta.129`).
   While Executor is in beta, the app multiplies the beta number by 100 and
   counts its own packaging updates in the last two digits: `2.0.0-beta.9501`
   is Executor 2.0.0-beta.95 with one packaging update.
@@ -275,6 +275,10 @@ accounts, and point each MCP client at the new `/mcp` address. See
   `tailscale_tailnet_access` and `allow_private_network`, and use the full
   `<machine>.<tailnet>.ts.net` name. If the log says `MagicDNS did not take
   over`, enable MagicDNS for the tailnet and restart the app.
+- **Executor stops answering for a while after an update:** a few minutes
+  after the first start on a version that cleans up its database, a very
+  large database can pause Executor several times, usually for seconds and
+  longer on a slow disk. Let it finish instead of restarting the app.
 - **`Executor stopped responding`:** an app's code is blocking the server.
   With the watchdog on, Home Assistant restarts the app once the health check
   fails three times. To restart sooner, set `EXECUTOR_HOST_STALL_RESTART` to

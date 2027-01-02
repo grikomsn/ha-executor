@@ -143,8 +143,9 @@ rm -f "$RUN_DIR"/cloudflared.token "$RUN_DIR"/tailscale.authkey
 
 # Always on: until the first-run setup is done it asks for the code it prints
 # in this log, so nobody else can claim a new Executor; then it only forwards.
-# It needs no root, so it runs as the same user as Executor.
-forever setup-gate gosu executor /usr/local/bin/setup-gate ":$GATE_PORT" "http://127.0.0.1:$PORT" "$url"
+# It needs no root, so it runs as the same user as Executor, switched to the
+# way the upstream entrypoint does it (the image has no gosu).
+forever setup-gate executor-host run-as executor /usr/local/bin/setup-gate ":$GATE_PORT" "http://127.0.0.1:$PORT" "$url"
 
 tunnel_token="$(opt cloudflare_tunnel_token)"
 if [ -n "$tunnel_token" ]; then

@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.0.0-beta.12900
+
+- Based on the official Executor self-host image 2.0.0-beta.129.
+  Release notes: [2.0.0-beta.122](https://github.com/UsefulSoftwareCo/executor/releases/tag/executor@2.0.0-beta.122), [2.0.0-beta.123](https://github.com/UsefulSoftwareCo/executor/releases/tag/executor@2.0.0-beta.123), [2.0.0-beta.124](https://github.com/UsefulSoftwareCo/executor/releases/tag/executor@2.0.0-beta.124), [2.0.0-beta.125](https://github.com/UsefulSoftwareCo/executor/releases/tag/executor@2.0.0-beta.125), [2.0.0-beta.126](https://github.com/UsefulSoftwareCo/executor/releases/tag/executor@2.0.0-beta.126), [2.0.0-beta.127](https://github.com/UsefulSoftwareCo/executor/releases/tag/executor@2.0.0-beta.127), [2.0.0-beta.128](https://github.com/UsefulSoftwareCo/executor/releases/tag/executor@2.0.0-beta.128), [2.0.0-beta.129](https://github.com/UsefulSoftwareCo/executor/releases/tag/executor@2.0.0-beta.129).
+- The setup gate starts with `executor-host run-as`, as Executor itself does:
+  Executor's image no longer contains `gosu` (since 2.0.0-beta.126).
+
 ## 2.0.0-beta.12100
 
 - Based on the official Executor self-host image 2.0.0-beta.121.
