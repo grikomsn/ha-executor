@@ -152,6 +152,9 @@ its release notes (and in `apps/hosted/self-host/entrypoint.sh` and the
   test fails if this changes.
 - **The data folder.** Executor keeps everything in `EXECUTOR_DATA_DIR`
   (`/app/data`), and its entrypoint hands that folder to the `executor` user.
+- **`executor-host run-as <user> <command>`.** The entrypoint drops root with
+  it, and `run.sh` starts the setup gate with it. The smoke test fails if it
+  goes away.
 - **`HOST`, `PORT` and the `HEALTHCHECK`.** Executor listens on `HOST:PORT`,
   and `executor-host health` probes `127.0.0.1:$PORT`.
 - **`EXECUTOR_TRUSTED_PROXIES`** and how Executor reads `X-Forwarded-For`.

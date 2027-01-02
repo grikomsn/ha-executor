@@ -1,5 +1,5 @@
 name: Executor
-version: "2.0.0-beta.12100"
+version: "2.0.0-beta.12900"
 slug: executor
 description: >-
   Executor, the self-hosted platform for agent apps: MCP servers, tools,
@@ -16,7 +16,7 @@ arch:
   - amd64
 startup: application
 boot: auto
-# The upstream entrypoint execs into executor-host with gosu; Docker's init
+# The upstream entrypoint execs into `executor-host serve`; Docker's init
 # (tini) reaps the setup gate, cloudflared and Tailscale helper processes.
 init: true
 timeout: 30
